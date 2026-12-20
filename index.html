@@ -57,8 +57,10 @@
             <ul class="entries-list" id="entriesList" aria-label="Entries"></ul>
             <div class="empty-entries" id="emptyEntries" hidden><i class="bi bi-list-ul"></i><strong>No entries yet</strong><span>Add some names to get started.</span></div>
           </div>
-          <div class="panel-actions">
+          <div class="panel-actions entry-actions">
             <button class="btn btn-primary add-entry-btn" id="addNamesBtn"><i class="bi bi-person-plus me-1"></i>Add Names</button>
+            <button class="btn btn-outline-secondary" id="editNameBtn" type="button" disabled><i class="bi bi-pencil me-1"></i>Edit name</button>
+            <button class="btn btn-outline-secondary" id="writeNoteBtn" type="button" disabled><i class="bi bi-sticky me-1"></i>Write note</button>
             <button class="btn btn-outline-secondary delete-selected-btn" id="deleteSelectedBtn" type="button" disabled title="Remove selected entries"><i class="bi bi-trash3"></i><span>Delete selected</span></button>
           </div>
           <div class="quick-tip"><i class="bi bi-lightbulb"></i><span><strong>Tip:</strong> Select entries to remove several at once. All entries on the list can win.</span></div>
