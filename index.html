@@ -58,7 +58,7 @@
             <div class="empty-entries" id="emptyEntries" hidden><i class="bi bi-list-ul"></i><strong>No entries yet</strong><span>Add some names to get started.</span></div>
           </div>
           <div class="panel-actions">
-            <button class="btn btn-primary add-entry-btn" id="editListBtn"><i class="bi bi-pencil-square me-1"></i>Edit list</button>
+            <button class="btn btn-primary add-entry-btn" id="addNamesBtn"><i class="bi bi-person-plus me-1"></i>Add Names</button>
             <button class="btn btn-outline-secondary delete-selected-btn" id="deleteSelectedBtn" type="button" disabled title="Remove selected entries"><i class="bi bi-trash3"></i><span>Delete selected</span></button>
           </div>
           <div class="quick-tip"><i class="bi bi-lightbulb"></i><span><strong>Tip:</strong> Select entries to remove several at once. All entries on the list can win.</span></div>
@@ -88,11 +88,11 @@
       <div class="winner-actions"><button class="btn btn-primary" id="winnerDoneBtn">Done</button></div>
     </div>
   </div>
-<div class="modal fade" id="editListModal" tabindex="-1" aria-labelledby="editListModalTitle" aria-hidden="true">
+<div class="modal fade" id="addNamesModal" tabindex="-1" aria-labelledby="addNamesModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <div class="modal-header"><div><h5 class="modal-title" id="editListModalTitle">Edit list</h5><div class="modal-subtitle">One name per line. The order here matches the entries list.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-    <div class="modal-body"><textarea class="form-control edit-list-textarea" id="editListTextarea" rows="12" spellcheck="false" aria-label="Names, one per line"></textarea><div class="edit-list-footer"><span id="editListCount">0 names</span><span>One name per line</span></div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="saveListBtn">Save list</button></div>
+    <div class="modal-header"><div><h5 class="modal-title" id="addNamesModalTitle">Add Names</h5><div class="modal-subtitle">Enter one name per line. New names will be added to your existing list.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><textarea class="form-control edit-list-textarea" id="addNamesTextarea" rows="12" spellcheck="false" placeholder="Enter names, one per line" aria-label="Names to add, one per line"></textarea><div class="edit-list-footer"><span id="addNamesCount">0 names</span><span>Existing entries will be kept</span></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="confirmAddNamesBtn">Add names</button></div>
   </div></div>
 </div>\n  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="appToast" class="toast align-items-center text-bg-dark border-0" role="status"><div class="d-flex"><div class="toast-body" id="toastMessage">Done</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div></div>
 
