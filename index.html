@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7fb">
+  <title>Wheel of Names</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Wheel of Names home"><span class="brand-mark"><i class="bi bi-disc-fill"></i></span><span>Wheel of <strong>Names</strong></span></a>
+    <div class="header-actions">
+      <button class="btn btn-light btn-sm" id="newWheelBtn"><i class="bi bi-plus-lg me-1"></i>New wheel</button>
+      <button class="btn btn-light btn-sm" id="fullscreenBtn" title="Toggle fullscreen"><i class="bi bi-fullscreen"></i></button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="wheel-stage" aria-label="Wheel game">
+      <div class="stage-topline"><span class="live-dot"></span> READY TO SPIN <span class="stage-count" id="stageCount">8 entries</span></div>
+      <div class="wheel-wrap" id="wheelWrap">
+        <div class="pointer" aria-hidden="true"><span></span></div>
+        <canvas id="wheelCanvas" width="900" height="900" aria-label="Spinning wheel"></canvas>
+        <button class="spin-center" id="spinBtn" aria-label="Spin the wheel"><span class="spin-center-icon"><i class="bi bi-arrow-repeat"></i></span><strong>SPIN</strong><small>LET'S GO!</small></button>
+      </div>
+      <p class="spin-hint"><i class="bi bi-mouse me-1"></i> Click the wheel or press <kbd>Space</kbd> to spin</p>
+      <div class="stage-bottom">
+        <button class="btn btn-outline-secondary btn-sm" id="soundBtn"><i class="bi bi-volume-up me-1"></i>Sound on</button>
+        <span class="stage-note">Every spin is a new chance ✨</span>
+        <button class="btn btn-outline-secondary btn-sm" id="resetBtn"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <div class="panel-tabs" role="tablist">
+        <button class="panel-tab active" data-tab="entries" role="tab" aria-selected="true">Entries <span class="tab-count" id="entriesCount">8</span></button>
+        <button class="panel-tab" data-tab="results" role="tab" aria-selected="false">Results <span class="tab-count" id="resultsCount">0</span></button>
+      </div>
+
+      <section class="tab-pane-custom active" id="entriesPane">
+        <div class="toolbar">
+          <button class="tool-btn" id="shuffleBtn"><i class="bi bi-shuffle"></i> Shuffle</button>
+          <button class="tool-btn" id="sortBtn"><i class="bi bi-sort-alpha-down"></i> Sort</button>
+          <label class="tool-btn upload-btn"><i class="bi bi-image"></i> Add image<input type="file" id="imageInput" accept="image/*" hidden></label>
+          <label class="advanced-toggle"><input type="checkbox" id="removeWinnerToggle"> Remove winner</label>
+        </div>
+        <div class="entries-editor-wrap">
+          <textarea id="entriesInput" class="entries-editor" spellcheck="false" aria-label="Entries, one per line">Eric
+Hanna
+Ali
+Gabriel
+Charles
+Fatima
+Diya
+Beatriz</textarea>
+          <div class="editor-footer"><span><i class="bi bi-info-circle me-1"></i>One entry per line</span><span id="characterCount">8 entries</span></div>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary add-entry-btn" id="addEntryBtn"><i class="bi bi-plus-lg me-1"></i>Add entry</button>
+          <button class="icon-action" id="clearEntriesBtn" title="Clear entries"><i class="bi bi-trash3"></i></button>
+        </div>
+        <div class="quick-tip"><i class="bi bi-lightbulb"></i><span><strong>Tip:</strong> Add as many entries as you like. Each one gets an equal chance to win.</span></div>
+      </section>
+
+      <section class="tab-pane-custom" id="resultsPane" hidden>
+        <div class="results-heading"><div><strong>Spin history</strong><small>Your recent winners appear here.</small></div><button class="btn btn-sm btn-outline-secondary" id="clearResultsBtn">Clear all</button></div>
+        <div id="resultsList" class="results-list"><div class="empty-results"><span><i class="bi bi-trophy"></i></span><strong>No results yet</strong><small>Spin the wheel to pick your first winner.</small></div></div>
+      </section>
+      <div class="panel-bottom"><span><i class="bi bi-shield-check me-1"></i>Saved in this browser</span><span>Wheel of Names</span></div>
+    </aside>
+  </main>
+
+  <div class="winner-overlay" id="winnerOverlay" hidden>
+    <div class="winner-backdrop"></div>
+    <div class="winner-dialog" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
+      <button class="winner-close" id="closeWinnerBtn" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <div class="winner-confetti-icon"><i class="bi bi-trophy-fill"></i></div>
+      <div class="winner-eyebrow">WE HAVE A WINNER</div>
+      <h1 id="winnerTitle">Hanna!</h1>
+      <p>Congratulations! The wheel has spoken.</p>
+      <div class="winner-actions"><button class="btn btn-primary" id="spinAgainBtn"><i class="bi bi-arrow-repeat me-2"></i>Spin again</button><button class="btn btn-outline-secondary" id="winnerDoneBtn">Done</button></div>
+    </div>
+  </div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="appToast" class="toast align-items-center text-bg-dark border-0" role="status"><div class="d-flex"><div class="toast-body" id="toastMessage">Done</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
