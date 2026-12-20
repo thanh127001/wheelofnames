@@ -23,6 +23,7 @@
       if(data&&Array.isArray(data.entries)){
         nextEntryId=Number(data.nextEntryId)||1;
         entries=data.entries.map(normalizeEntry).filter(entry=>entry.name);
+        if(entries.length===0)entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));
         results=Array.isArray(data.results)?data.results:[];
         unlimitedSpins=data.unlimitedSpins===true;
         // Migrate the previous Remove winner setting: checked meant repeat winners stay eligible.
@@ -141,26 +142,37 @@
     const count=selected.size;if(!confirm("Remove "+count+" selected "+(count===1?"entry":"entries")+"?"))return;
     entries=entries.filter((_,index)=>!selected.has(index));selected.clear();save();updateCounts();drawWheel();
   }
-  const editListModal = new bootstrap.Modal($("editListModal"));
+  const editListModalElement = $("editListModal");
+  const editListModal = editListModalElement && window.bootstrap ? new bootstrap.Modal(editListModalElement) : null;
   function openEditList(){
-    $("editListTextarea").value=entries.map(entry=>entry.name).join("\n");
-    updateEditListCount();editListModal.show();setTimeout(()=>$("editListTextarea").focus(),150);
+    $("editListTextarea").value=entries.map(entry=>entry.name).join("
+");
+    updateEditListCount();
+    if(editListModal)editListModal.show();
+    else { editListModalElement.classList.add("show"); editListModalElement.style.display="block"; editListModalElement.removeAttribute("aria-hidden"); document.body.classList.add("modal-open"); }
+    setTimeout(()=>$("editListTextarea").focus(),150);
   }
   function updateEditListCount(){
-    const count=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean).length;
+    const count=$("editListTextarea").value.split(/\r?
+/).map(name=>name.trim()).filter(Boolean).length;
     $("editListCount").textContent=count+" "+(count===1?"name":"names");
   }
   function saveEditedList(){
-    const names=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
+    const names=$("editListTextarea").value.split(/\r?
+/).map(name=>name.trim()).filter(Boolean);
     const existingByName=new Map();
     entries.forEach(entry=>{const key=entry.name.toLocaleLowerCase();if(!existingByName.has(key))existingByName.set(key,[]);existingByName.get(key).push(entry);});
     entries=names.map(name=>{const key=name.toLocaleLowerCase(),matches=existingByName.get(key);return matches&&matches.length?matches.shift():{id:nextEntryId++,name,wins:0};});
-    selected.clear();save();updateCounts();drawWheel();editListModal.hide();showToast("List updated.");
+    selected.clear();save();updateCounts();drawWheel();
+    if(editListModal)editListModal.hide();
+    else { editListModalElement.classList.remove("show"); editListModalElement.style.display=""; editListModalElement.setAttribute("aria-hidden","true"); document.body.classList.remove("modal-open"); }
+    showToast("List updated.");
   }
   $("editListBtn").addEventListener("click",openEditList);
   $("editListTextarea").addEventListener("input",updateEditListCount);
   $("saveListBtn").addEventListener("click",saveEditedList);
-\n  $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
+
+  $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
 
   $("shuffleBtn").addEventListener("click",()=>{for(let i=entries.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];}selected.clear();save();updateCounts();drawWheel();});
   $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
