@@ -146,11 +146,11 @@
 
   const editListModal = new bootstrap.Modal($("editListModal"));
   function openEditList(){
-    $("editListTextarea").value=entries.map(entry=>entry.name).join("\\n");
+    $("editListTextarea").value=entries.map(entry=>entry.name).join("\n");
     updateEditListCount();editListModal.show();setTimeout(()=>$("editListTextarea").focus(),150);
   }
   function updateEditListCount(){
-    const count=$("editListTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean).length;
+    const count=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean).length;
     $("editListCount").textContent=count+" "+(count===1?"name":"names");
   }
   function saveEditedList(){
