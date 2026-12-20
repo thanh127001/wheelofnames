@@ -156,11 +156,11 @@
     setTimeout(()=>$("addNamesTextarea").focus(),150);
   }
   function updateAddNamesCount(){
-    const count=$("addNamesTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean).length;
+    const count=$("addNamesTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean).length;
     $("addNamesCount").textContent=count+" "+(count===1?"name":"names");
   }
   function addNames(){
-    const names=$("addNamesTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean);
+    const names=$("addNamesTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
     if(!names.length){showToast("Enter at least one name.");return;}
     names.forEach(name=>entries.push({id:nextEntryId++,name,wins:0}));
     selected.clear();save();updateCounts();drawWheel();
