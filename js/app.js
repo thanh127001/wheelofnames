@@ -10,7 +10,7 @@
 
   function normalizeEntry(value,index){
     if(typeof value==="string")return {id:nextEntryId++,name:value.trim(),wins:0};
-    return {id:Number.isInteger(value.id)?value.id:nextEntryId++,name:String(value.name||"").trim(),wins:Math.max(0,Number(value.wins)||0)};
+    return {id:Number.isInteger(value.id)?value.id:nextEntryId++,name:String(value.name||"").trim(),note:String(value.note||""),wins:Math.max(0,Number(value.wins)||0)};
   }
   function getEligibleEntries(){return unlimitedSpins?entries:entries.filter(entry=>entry.wins===0);}
   function save(){
@@ -58,18 +58,20 @@
     $("emptyEntries").hidden=entries.length>0;list.hidden=entries.length===0;
     entries.forEach((entry,index)=>{
       const li=document.createElement("li");
-      const label=document.createElement("label");
+      const row=document.createElement("div");
       const unavailable=!unlimitedSpins&&entry.wins>0;
-      label.className="entry-row"+(selected.has(index)?" selected":"")+(unavailable?" entry-row-won":"");
+      row.className="entry-row"+(selected.has(index)?" selected":"")+(unavailable?" entry-row-won":"");
       const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(index);checkbox.setAttribute("aria-label","Select "+entry.name);
       checkbox.addEventListener("change",()=>toggleSelected(index));
       const number=document.createElement("span");number.className="entry-index";number.textContent=String(index+1);
+      const note=document.createElement("input");note.type="text";note.className="entry-note-input";note.value=entry.note||"";note.placeholder="Add note";note.setAttribute("aria-label","Note for "+entry.name);note.title=entry.note||"Add a note for "+entry.name;
+      note.addEventListener("input",()=>{entry.note=note.value;note.title=entry.note;save();});
       const text=document.createElement("span");text.className="entry-row-label";text.textContent=entry.name;
       const wins=document.createElement("span");wins.className="entry-win-count";
       if(entry.wins===1){const star=document.createElement("i");star.className="bi bi-star-fill";star.setAttribute("aria-label","1 win");wins.append(star);}
       else if(entry.wins>1){const count=document.createElement("span");count.className="win-number";count.textContent=entry.wins;const star=document.createElement("i");star.className="bi bi-star-fill";star.setAttribute("aria-label","wins");wins.append(count,star);}
       if(unavailable){wins.title="Already selected as a winner; excluded from the wheel";wins.setAttribute("aria-label",entry.wins+" wins; no longer eligible");}
-      label.append(checkbox,number,text,wins);li.append(label);list.append(li);
+      row.append(checkbox,number,note,text,wins);li.append(row);list.append(li);
     });
   }
   function toggleSelected(index){selected.has(index)?selected.delete(index):selected.add(index);updateCounts();}
