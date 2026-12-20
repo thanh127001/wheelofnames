@@ -50,6 +50,9 @@
     $("sortBtn").querySelector("i").className=sortAscending?"bi bi-sort-alpha-down":"bi bi-sort-alpha-up";
     $("selectionCount").textContent=selected.size+" selected";
     $("deleteSelectedBtn").disabled=selected.size===0;
+    const singleSelected=selected.size===1;
+    $("editNameBtn").disabled=!singleSelected;
+    $("writeNoteBtn").disabled=!singleSelected;
     $("selectAllBtn").textContent=selected.size===entries.length&&entries.length?"Clear selection":"Select all";
     renderEntries();
   }
@@ -64,8 +67,7 @@
       const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(index);checkbox.setAttribute("aria-label","Select "+entry.name);
       checkbox.addEventListener("change",()=>toggleSelected(index));
       const number=document.createElement("span");number.className="entry-index";number.textContent=String(index+1);
-      const note=document.createElement("input");note.type="text";note.className="entry-note-input";note.value=entry.note||"";note.placeholder="Add note";note.setAttribute("aria-label","Note for "+entry.name);note.title=entry.note||"Add a note for "+entry.name;
-      note.addEventListener("input",()=>{entry.note=note.value;note.title=entry.note;save();});
+      const note=document.createElement("span");note.className="entry-note-text";note.textContent=entry.note||"—";note.title=entry.note||"No note";
       const text=document.createElement("span");text.className="entry-row-label";text.textContent=entry.name;
       const wins=document.createElement("span");wins.className="entry-win-count";
       if(entry.wins===1){const star=document.createElement("i");star.className="bi bi-star-fill";star.setAttribute("aria-label","1 win");wins.append(star);}
@@ -179,6 +181,22 @@
   $("shuffleBtn").addEventListener("click",()=>{for(let i=entries.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];}selected.clear();save();updateCounts();drawWheel();});
   $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
   $("selectAllBtn").addEventListener("click",()=>{if(selected.size===entries.length)selected.clear();else selected=new Set(entries.map((_,index)=>index));updateCounts();});
+  $("editNameBtn").addEventListener("click",()=>{
+    if(selected.size!==1)return;
+    const index=[...selected][0],entry=entries[index];
+    const value=prompt("Edit name:",entry.name);
+    if(value===null)return;
+    const name=value.trim();
+    if(!name){showToast("Name cannot be empty.");return;}
+    entry.name=name;save();updateCounts();drawWheel();
+  });
+  $("writeNoteBtn").addEventListener("click",()=>{
+    if(selected.size!==1)return;
+    const index=[...selected][0],entry=entries[index];
+    const value=prompt("Write a note for "+entry.name+":",entry.note||"");
+    if(value===null)return;
+    entry.note=value.trim();save();updateCounts();
+  });
   $("deleteSelectedBtn").addEventListener("click",deleteSelected);
   $("resetBtn").addEventListener("click",()=>{if(!confirm("Reset the wheel and restore the default entries?"))return;entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));results=[];selected.clear();save();updateCounts();drawWheel();});
 
