@@ -46,7 +46,7 @@
     $("selectionCount").textContent=selected.size+" selected";
     $("deleteSelectedBtn").disabled=selected.size===0;
     $("selectAllBtn").textContent=selected.size===entries.length&&entries.length?"Clear selection":"Select all";
-    renderEntries();renderResults();
+    renderEntries();
   }
   function renderEntries(){
     const list=$("entriesList");list.replaceChildren();
@@ -63,19 +63,6 @@
       const wins=document.createElement("span");wins.className="entry-win-count";wins.textContent=entry.wins;
       if(unavailable){wins.title="Already selected as a winner; excluded from the wheel";wins.setAttribute("aria-label",entry.wins+" wins; no longer eligible");}
       label.append(checkbox,number,text,wins);li.append(label);list.append(li);
-    });
-  }
-  function renderResults(){
-    const list=$("resultsList");list.replaceChildren();
-    if(!results.length){const empty=document.createElement("div");empty.className="empty-results";empty.innerHTML='<span><i class="bi bi-trophy"></i></span><strong>No results yet</strong><small>Spin the wheel to pick your first winner.</small>';list.append(empty);return;}
-    results.forEach((result,index)=>{
-      const row=document.createElement("div");row.className="result-item";
-      const number=document.createElement("span");number.className="result-number";number.textContent=results.length-index;
-      const name=document.createElement("span");name.className="result-name";name.textContent=result.name;
-      const time=document.createElement("span");time.className="result-time";time.textContent=new Date(result.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-      const remove=document.createElement("button");remove.className="result-remove";remove.innerHTML='<i class="bi bi-x-lg"></i>';remove.title="Remove result";
-      remove.addEventListener("click",()=>{results.splice(index,1);save();updateCounts();});
-      row.append(number,name,time,remove);list.append(row);
     });
   }
   function toggleSelected(index){selected.has(index)?selected.delete(index):selected.add(index);updateCounts();}
@@ -156,17 +143,37 @@
     document.querySelectorAll(".panel-tab").forEach(button=>{const active=button.dataset.tab===tab;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
     $("entriesPane").hidden=tab!=="entries";$("resultsPane").hidden=tab!=="results";
   }
-  $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
+
+  const editListModal = new bootstrap.Modal($("editListModal"));
+  function openEditList(){
+    $("editListTextarea").value=entries.map(entry=>entry.name).join("\\n");
+    updateEditListCount();editListModal.show();setTimeout(()=>$("editListTextarea").focus(),150);
+  }
+  function updateEditListCount(){
+    const count=$("editListTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean).length;
+    $("editListCount").textContent=count+" "+(count===1?"name":"names");
+  }
+  function saveEditedList(){
+    const names=$("editListTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean);
+    const existingByName=new Map();
+    entries.forEach(entry=>{const key=entry.name.toLocaleLowerCase();if(!existingByName.has(key))existingByName.set(key,[]);existingByName.get(key).push(entry);});
+    entries=names.map(name=>{const key=name.toLocaleLowerCase(),matches=existingByName.get(key);return matches&&matches.length?matches.shift():{id:nextEntryId++,name,wins:0};});
+    selected.clear();save();updateCounts();drawWheel();editListModal.hide();showToast("List updated.");
+  }
+  $("editListBtn").addEventListener("click",openEditList);
+  $("editListTextarea").addEventListener("input",updateEditListCount);
+  $("saveListBtn").addEventListener("click",saveEditedList);
+\n  $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
   document.querySelectorAll(".panel-tab").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
   $("shuffleBtn").addEventListener("click",()=>{for(let i=entries.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];}selected.clear();save();updateCounts();drawWheel();});
   $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
   $("selectAllBtn").addEventListener("click",()=>{if(selected.size===entries.length)selected.clear();else selected=new Set(entries.map((_,index)=>index));updateCounts();});
-  $("deleteSelectedBtn").addEventListener("click",deleteSelected);$("addEntryBtn").addEventListener("click",addEntry);
+  $("deleteSelectedBtn").addEventListener("click",deleteSelected);
   $("resetBtn").addEventListener("click",()=>{if(!confirm("Reset the wheel and restore the default entries?"))return;entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));results=[];selected.clear();save();updateCounts();drawWheel();});
   $("clearResultsBtn").addEventListener("click",()=>{results=[];save();updateCounts();});
   $("unlimitedSpinsToggle").addEventListener("change",event=>{unlimitedSpins=event.target.checked;save();updateCounts();drawWheel();});
   $("soundBtn").addEventListener("click",()=>{soundOn=!soundOn;save();updateCounts();});
-  $("closeWinnerBtn").addEventListener("click",hideWinner);$("winnerDoneBtn").addEventListener("click",hideWinner);$("spinAgainBtn").addEventListener("click",()=>{hideWinner();spin();});
+  $("closeWinnerBtn").addEventListener("click",hideWinner);$("winnerDoneBtn").addEventListener("click",hideWinner);
   $("newWheelBtn").addEventListener("click",()=>{if(!confirm("Start a new wheel? Current entries and results will be cleared."))return;entries=[];results=[];selected.clear();save();updateCounts();drawWheel();});
   $("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{showToast("Fullscreen is not available.");}});
   $("collapsePanelBtn").addEventListener("click",()=>{$("gameLayout").classList.add("panel-collapsed");});
