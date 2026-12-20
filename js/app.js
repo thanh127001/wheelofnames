@@ -23,8 +23,12 @@
       if(data&&Array.isArray(data.entries)){
         nextEntryId=Number(data.nextEntryId)||1;
         entries=data.entries.map(normalizeEntry).filter(entry=>entry.name);
-        if(entries.length===0)entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));
-        results=Array.isArray(data.results)?data.results:[];
+        if(entries.length===0){
+          entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));
+          results=[];
+        }else{
+          results=Array.isArray(data.results)?data.results:[];
+        }
         unlimitedSpins=data.unlimitedSpins===true;
         // Migrate the previous Remove winner setting: checked meant repeat winners stay eligible.
         if(data.unlimitedSpins===undefined)unlimitedSpins=data.removeWinner===true;
