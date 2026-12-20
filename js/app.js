@@ -3,31 +3,43 @@
   const $ = id => document.getElementById(id);
   const COLORS = ["#8edbb6","#68b9df","#b78bd4","#f5d66c","#f3a47d","#82c9d9","#a8a0ed","#f0a9c7","#a7d58b","#f1ba83"];
   const STORAGE_KEY = "wheelOfNames.v1";
-  const canvas = $("wheelCanvas"), ctx = canvas.getContext("2d"), input = null;
-  let entries = [], results = [], selected = new Set(), angle = 0, spinning = false;
-  let soundOn = true, sortAscending = true, audioContext = null, toast;
+  const canvas = $("wheelCanvas"), ctx = canvas.getContext("2d");
+  let entries=[],results=[],selected=new Set(),angle=0,spinning=false;
+  let soundOn=true,sortAscending=true,unlimitedSpins=false,audioContext=null,toast;
+  let nextEntryId=1;
 
-  function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({entries,results,removeWinner:$("removeWinnerToggle").checked,soundOn,sortAscending})); }
-    catch { showToast("Could not save data in this browser."); }
+  function normalizeEntry(value,index){
+    if(typeof value==="string")return {id:nextEntryId++,name:value.trim(),wins:0};
+    return {id:Number.isInteger(value.id)?value.id:nextEntryId++,name:String(value.name||"").trim(),wins:Math.max(0,Number(value.wins)||0)};
   }
-  function load() {
-    try {
+  function getEligibleEntries(){return unlimitedSpins?entries:entries.filter(entry=>entry.wins===0);}
+  function save(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify({entries,results,unlimitedSpins,soundOn,sortAscending,nextEntryId}));}
+    catch{showToast("Could not save data in this browser.");}
+  }
+  function load(){
+    try{
       const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
       if(data&&Array.isArray(data.entries)){
-        entries=data.entries.filter(x=>typeof x==="string"&&x.trim());
+        nextEntryId=Number(data.nextEntryId)||1;
+        entries=data.entries.map(normalizeEntry).filter(entry=>entry.name);
         results=Array.isArray(data.results)?data.results:[];
-        $("removeWinnerToggle").checked=!!data.removeWinner;
+        unlimitedSpins=data.unlimitedSpins===true;
+        // Migrate the previous Remove winner setting: checked meant repeat winners stay eligible.
+        if(data.unlimitedSpins===undefined)unlimitedSpins=data.removeWinner===true;
         soundOn=data.soundOn!==false;sortAscending=data.sortAscending!==false;
-      } else entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"];
-    } catch { entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"]; }
+      }else entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(normalizeEntry);
+    }catch{entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(normalizeEntry);}
+    $("unlimitedSpinsToggle").checked=unlimitedSpins;
   }
   function showToast(message){$("toastMessage").textContent=message;if(window.bootstrap){toast||=new bootstrap.Toast($("appToast"),{delay:2200});toast.show();}}
   function updateCounts(){
-    const n=entries.length;
-    $("entriesCount").textContent=n;$("stageCount").textContent=n+(n===1?" entry":" entries");
-    $("resultsCount").textContent=results.length;$("spinBtn").disabled=spinning||n<2;
-    $("spinBtn").title=n<2?"Add at least two entries to spin":"Spin the wheel";
+    const eligible=getEligibleEntries(),total=entries.length,available=eligible.length;
+    $("entriesCount").textContent=total;
+    $("stageCount").textContent=available+" available";
+    $("resultsCount").textContent=results.length;
+    $("spinBtn").disabled=spinning||available<2;
+    $("spinBtn").title=available<2?"At least two eligible entries are required":"Spin the wheel";
     $("soundBtn").innerHTML=soundOn?'<i class="bi bi-volume-up me-1"></i>Sound on':'<i class="bi bi-volume-mute me-1"></i>Sound off';
     $("sortLabel").textContent=sortAscending?"A–Z":"Z–A";
     $("sortBtn").querySelector("i").className=sortAscending?"bi bi-sort-alpha-down":"bi bi-sort-alpha-up";
@@ -41,12 +53,16 @@
     $("emptyEntries").hidden=entries.length>0;list.hidden=entries.length===0;
     entries.forEach((entry,index)=>{
       const li=document.createElement("li");
-      const label=document.createElement("label");label.className="entry-row"+(selected.has(index)?" selected":"");
-      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(index);checkbox.setAttribute("aria-label","Select "+entry);
+      const label=document.createElement("label");
+      const unavailable=!unlimitedSpins&&entry.wins>0;
+      label.className="entry-row"+(selected.has(index)?" selected":"")+(unavailable?" entry-row-won":"");
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(index);checkbox.setAttribute("aria-label","Select "+entry.name);
       checkbox.addEventListener("change",()=>toggleSelected(index));
       const number=document.createElement("span");number.className="entry-index";number.textContent=String(index+1);
-      const text=document.createElement("span");text.className="entry-row-label";text.textContent=entry;
-      label.append(checkbox,number,text);li.append(label);list.append(li);
+      const text=document.createElement("span");text.className="entry-row-label";text.textContent=entry.name;
+      const wins=document.createElement("span");wins.className="entry-win-count";wins.textContent=entry.wins;
+      if(unavailable){wins.title="Already selected as a winner; excluded from the wheel";wins.setAttribute("aria-label",entry.wins+" wins; no longer eligible");}
+      label.append(checkbox,number,text,wins);li.append(label);list.append(li);
     });
   }
   function renderResults(){
@@ -69,17 +85,23 @@
     return size;
   }
   function drawWheel(){
+    const wheelEntries=getEligibleEntries();
     const size=canvas.width,center=size/2,radius=size/2-22;ctx.clearRect(0,0,size,size);
     ctx.save();ctx.translate(center,center);ctx.rotate(angle);
-    if(!entries.length){ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fillStyle="#eeedf5";ctx.fill();ctx.fillStyle="#9995aa";ctx.font="600 30px system-ui";ctx.textAlign="center";ctx.fillText("Add entries to begin",0,10);}
-    else{
-      const arc=Math.PI*2/entries.length;
-      entries.forEach((entry,index)=>{
+    if(!wheelEntries.length){
+      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fillStyle="#eeedf5";ctx.fill();
+      ctx.fillStyle="#9995aa";ctx.font="600 28px system-ui";ctx.textAlign="center";
+      ctx.fillText(entries.length?"Everyone has won!":"Add entries to begin",0,10);
+    }else{
+      const arc=Math.PI*2/wheelEntries.length;
+      wheelEntries.forEach((entry,index)=>{
         const start=-Math.PI/2+index*arc,end=start+arc;
-        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();ctx.fillStyle=COLORS[index%COLORS.length];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();
+        ctx.fillStyle=COLORS[index%COLORS.length];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.stroke();
         ctx.save();ctx.rotate(start+arc/2);ctx.textAlign="right";ctx.textBaseline="middle";
-        const maxWidth=Math.max(60,radius*.72),fontSize=fitText(entry,maxWidth,Math.min(36,Math.max(14,34-entries.length*.45)));
-        ctx.font="600 "+fontSize+"px system-ui,sans-serif";ctx.fillStyle="#242238";ctx.shadowColor="#ffffff55";ctx.shadowBlur=2;ctx.fillText(entry,radius-35,0,maxWidth);ctx.restore();
+        const maxWidth=Math.max(60,radius*.72),fontSize=fitText(entry.name,maxWidth,Math.min(36,Math.max(14,34-wheelEntries.length*.45)));
+        ctx.font="600 "+fontSize+"px system-ui,sans-serif";ctx.fillStyle="#242238";ctx.shadowColor="#ffffff55";ctx.shadowBlur=2;
+        ctx.fillText(entry.name,radius-35,0,maxWidth);ctx.restore();
       });
     }
     ctx.restore();ctx.beginPath();ctx.arc(center,center,radius,0,Math.PI*2);ctx.strokeStyle="#fff";ctx.lineWidth=10;ctx.stroke();
@@ -91,24 +113,26 @@
     try{audioContext||=new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")audioContext.resume();const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(final?880:520,now);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(final?.055:.025,now+.004);gain.gain.exponentialRampToValueAtTime(.0001,now+.045);osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.05);}catch{}
   }
   function spin(){
-    if(spinning||entries.length<2){if(entries.length<2)showToast("Add at least two entries to spin.");return;}
+    const wheelEntries=getEligibleEntries();
+    if(spinning||wheelEntries.length<2){if(wheelEntries.length<2)showToast("At least two eligible entries are required to spin.");return;}
     spinning=true;updateCounts();
-    const target=Math.floor(random()*entries.length),arc=Math.PI*2/entries.length;
+    const targetIndex=Math.floor(random()*wheelEntries.length),target=wheelEntries[targetIndex],arc=Math.PI*2/wheelEntries.length;
     const current=((angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
-    const desired=(Math.PI*2+Math.PI/2-(target+.5)*arc)%(Math.PI*2);
+    const desired=(Math.PI*2+Math.PI/2-(targetIndex+.5)*arc)%(Math.PI*2);
     const delta=(desired-current+Math.PI*2)%(Math.PI*2),total=Math.PI*2*(5+Math.floor(random()*3))+delta;
     const start=angle,duration=5200+random()*900,startTime=performance.now();let lastSegment=-1;
     function frame(now){
       const progress=Math.min(1,(now-startTime)/duration);angle=start+total*(1-Math.pow(1-progress,4.2));
       const pointer=(Math.PI*2-(((angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2))+Math.PI/2+Math.PI*2)%(Math.PI*2);
-      const currentSegment=Math.floor(pointer/arc)%entries.length;if(currentSegment!==lastSegment){playTick();lastSegment=currentSegment;}
+      const currentSegment=Math.floor(pointer/arc)%wheelEntries.length;
+      if(currentSegment!==lastSegment){playTick();lastSegment=currentSegment;}
       drawWheel();
       if(progress<1)requestAnimationFrame(frame);
       else{
         angle=start+total;drawWheel();spinning=false;
-        const winner=entries[target];results.unshift({name:winner,time:new Date().toISOString()});
-        if($("removeWinnerToggle").checked){entries.splice(target,1);selected.clear();}
-        save();updateCounts();playTick(true);showWinner(winner);
+        target.wins+=1;
+        results.unshift({name:target.name,time:new Date().toISOString()});
+        save();updateCounts();drawWheel();playTick(true);showWinner(target.name);
       }
     }
     requestAnimationFrame(frame);
@@ -121,7 +145,7 @@
   }
   function addEntry(){
     const value=prompt("Enter a name or item:");
-    if(value?.trim()){entries.push(value.trim());selected.clear();save();updateCounts();drawWheel();}
+    if(value?.trim()){entries.push({id:nextEntryId++,name:value.trim(),wins:0});selected.clear();save();updateCounts();drawWheel();}
   }
   function deleteSelected(){
     if(!selected.size)return;
@@ -135,20 +159,19 @@
   $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
   document.querySelectorAll(".panel-tab").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
   $("shuffleBtn").addEventListener("click",()=>{for(let i=entries.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];}selected.clear();save();updateCounts();drawWheel();});
-  $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
+  $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
   $("selectAllBtn").addEventListener("click",()=>{if(selected.size===entries.length)selected.clear();else selected=new Set(entries.map((_,index)=>index));updateCounts();});
   $("deleteSelectedBtn").addEventListener("click",deleteSelected);$("addEntryBtn").addEventListener("click",addEntry);
-  $("clearEntriesBtn")?.addEventListener("click",()=>{entries=[];selected.clear();save();updateCounts();drawWheel();});
-  $("resetBtn").addEventListener("click",()=>{if(!confirm("Reset the wheel and restore the default entries?"))return;entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"];results=[];selected.clear();save();updateCounts();drawWheel();});
+  $("resetBtn").addEventListener("click",()=>{if(!confirm("Reset the wheel and restore the default entries?"))return;entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));results=[];selected.clear();save();updateCounts();drawWheel();});
   $("clearResultsBtn").addEventListener("click",()=>{results=[];save();updateCounts();});
-  $("removeWinnerToggle").addEventListener("change",save);
+  $("unlimitedSpinsToggle").addEventListener("change",event=>{unlimitedSpins=event.target.checked;save();updateCounts();drawWheel();});
   $("soundBtn").addEventListener("click",()=>{soundOn=!soundOn;save();updateCounts();});
   $("closeWinnerBtn").addEventListener("click",hideWinner);$("winnerDoneBtn").addEventListener("click",hideWinner);$("spinAgainBtn").addEventListener("click",()=>{hideWinner();spin();});
   $("newWheelBtn").addEventListener("click",()=>{if(!confirm("Start a new wheel? Current entries and results will be cleared."))return;entries=[];results=[];selected.clear();save();updateCounts();drawWheel();});
   $("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{showToast("Fullscreen is not available.");}});
   $("collapsePanelBtn").addEventListener("click",()=>{$("gameLayout").classList.add("panel-collapsed");});
   $("expandPanelBtn").addEventListener("click",()=>{$("gameLayout").classList.remove("panel-collapsed");});
-  document.addEventListener("keydown",event=>{if(event.code==="Space"&&!["TEXTAREA","INPUT","BUTTON"].includes(document.activeElement.tagName)&&$("winnerOverlay").hidden){event.preventDefault();spin();}if(event.key==="Escape")hideWinner();});
+  document.addEventListener("keydown",event=>{if(event.code==="Space"&& !["TEXTAREA","INPUT","BUTTON"].includes(document.activeElement.tagName)&&$("winnerOverlay").hidden){event.preventDefault();spin();}if(event.key==="Escape")hideWinner();});
   const animationStyle=document.createElement("style");animationStyle.textContent="@keyframes confetti-fall{to{transform:translateY(110vh) rotate(900deg);opacity:0}}";document.head.append(animationStyle);
   load();updateCounts();drawWheel();
 })();
