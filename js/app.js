@@ -145,21 +145,18 @@
   const editListModalElement = $("editListModal");
   const editListModal = editListModalElement && window.bootstrap ? new bootstrap.Modal(editListModalElement) : null;
   function openEditList(){
-    $("editListTextarea").value=entries.map(entry=>entry.name).join("
-");
+    $("editListTextarea").value=entries.map(entry=>entry.name).join("\n");
     updateEditListCount();
     if(editListModal)editListModal.show();
     else { editListModalElement.classList.add("show"); editListModalElement.style.display="block"; editListModalElement.removeAttribute("aria-hidden"); document.body.classList.add("modal-open"); }
     setTimeout(()=>$("editListTextarea").focus(),150);
   }
   function updateEditListCount(){
-    const count=$("editListTextarea").value.split(/\r?
-/).map(name=>name.trim()).filter(Boolean).length;
+    const count=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean).length;
     $("editListCount").textContent=count+" "+(count===1?"name":"names");
   }
   function saveEditedList(){
-    const names=$("editListTextarea").value.split(/\r?
-/).map(name=>name.trim()).filter(Boolean);
+    const names=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
     const existingByName=new Map();
     entries.forEach(entry=>{const key=entry.name.toLocaleLowerCase();if(!existingByName.has(key))existingByName.set(key,[]);existingByName.get(key).push(entry);});
     entries=names.map(name=>{const key=name.toLocaleLowerCase(),matches=existingByName.get(key);return matches&&matches.length?matches.shift():{id:nextEntryId++,name,wins:0};});
