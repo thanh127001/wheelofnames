@@ -141,11 +141,6 @@
     const count=selected.size;if(!confirm("Remove "+count+" selected "+(count===1?"entry":"entries")+"?"))return;
     entries=entries.filter((_,index)=>!selected.has(index));selected.clear();save();updateCounts();drawWheel();
   }
-  function switchTab(tab){
-    document.querySelectorAll(".panel-tab").forEach(button=>{const active=button.dataset.tab===tab;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
-    $("entriesPane").hidden=tab!=="entries";$("resultsPane").hidden=tab!=="results";
-  }
-
   const editListModal = new bootstrap.Modal($("editListModal"));
   function openEditList(){
     $("editListTextarea").value=entries.map(entry=>entry.name).join("\n");
@@ -156,7 +151,7 @@
     $("editListCount").textContent=count+" "+(count===1?"name":"names");
   }
   function saveEditedList(){
-    const names=$("editListTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean);
+    const names=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
     const existingByName=new Map();
     entries.forEach(entry=>{const key=entry.name.toLocaleLowerCase();if(!existingByName.has(key))existingByName.set(key,[]);existingByName.get(key).push(entry);});
     entries=names.map(name=>{const key=name.toLocaleLowerCase(),matches=existingByName.get(key);return matches&&matches.length?matches.shift():{id:nextEntryId++,name,wins:0};});
