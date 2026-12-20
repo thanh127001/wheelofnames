@@ -12,8 +12,6 @@
   let spinning = false;
   let soundOn = true;
   let audioContext = null;
-  let lastTick = 0;
-  let winnerIndex = -1;
   let toast;
   let imageDataUrl = null;
 
@@ -103,7 +101,7 @@
   }
   function pickIndex() {
     const a = Math.PI*2/entries.length;
-    const pointerAngle = (Math.PI*2 - ((angle % (Math.PI*2) + Math.PI*2) % (Math.PI*2)) - Math.PI/2 + Math.PI*2) % (Math.PI*2);
+    const pointerAngle = (Math.PI*2 - ((angle % (Math.PI*2) + Math.PI*2) % (Math.PI*2)) + Math.PI/2 + Math.PI*2) % (Math.PI*2);
     return Math.floor(pointerAngle / a) % entries.length;
   }
   function spin() {
@@ -113,7 +111,7 @@
     const arc = Math.PI*2/entries.length;
     // The fixed pointer is at 3 o'clock. Center the chosen segment under it.
     const current = ((angle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
-    const desired = (Math.PI*2 - (targetIndex + .5)*arc) % (Math.PI*2);
+    const desired = (Math.PI*2 + Math.PI/2 - (targetIndex + .5)*arc) % (Math.PI*2);
     const delta = (desired-current+Math.PI*2)%(Math.PI*2);
     const total = Math.PI*2*(5 + Math.floor(secureRandom()*3)) + delta;
     const startAngle = angle, duration = 5200 + secureRandom()*900, startTime = performance.now();
@@ -128,7 +126,7 @@
       if (t < 1) requestAnimationFrame(frame);
       else {
         angle = startAngle + total;
-        drawWheel(); spinning=false; winnerIndex=targetIndex;
+        drawWheel(); spinning=false;
         const winner = entries[targetIndex];
         results.unshift({name:winner, time:new Date().toISOString()});
         if ($("removeWinnerToggle").checked) { entries.splice(targetIndex,1); input.value=entries.join("\n"); }
@@ -188,7 +186,7 @@
   $("spinAgainBtn").addEventListener("click",()=>{hideWinner();spin();});
   $("newWheelBtn").addEventListener("click",()=>{if(!confirm("Start a new wheel? Current entries and results will be cleared."))return;entries=[];results=[];input.value="";save();updateCounts();drawWheel();});
   $("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{showToast("Fullscreen is not available.");}});
-  $("imageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(!file.type.startsWith("image/")){showToast("Please choose an image file.");return;}const reader=new FileReader();reader.onload=()=>{imageDataUrl=reader.result;showToast("Image loaded for this session. Image slices are coming soon.");};reader.readAsDataURL(file);e.target.value="";});
+  $("imageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(!file.type.startsWith("image/")){showToast("Please choose an image file.");return;}showToast("Image backgrounds are not supported yet.");e.target.value="";});
   document.addEventListener("keydown",e=>{if(e.code==="Space" && !["TEXTAREA","INPUT"].includes(document.activeElement.tagName) && $("winnerOverlay").hidden){e.preventDefault();spin();}if(e.key==="Escape")hideWinner();});
   const style=document.createElement("style");style.textContent="@keyframes confetti-fall{to{transform:translateY(110vh) rotate(900deg);opacity:0}}";document.head.appendChild(style);
   load();updateCounts();drawWheel();
