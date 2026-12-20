@@ -37,7 +37,7 @@
     const eligible=getEligibleEntries(),total=entries.length,available=eligible.length;
     $("entriesCount").textContent=total;
     $("stageCount").textContent=available+" available";
-    $("resultsCount").textContent=results.length;
+
     $("spinBtn").disabled=spinning||available<2;
     $("spinBtn").title=available<2?"At least two eligible entries are required":"Spin the wheel";
     $("soundBtn").innerHTML=soundOn?'<i class="bi bi-volume-up me-1"></i>Sound on':'<i class="bi bi-volume-mute me-1"></i>Sound off';
@@ -60,7 +60,9 @@
       checkbox.addEventListener("change",()=>toggleSelected(index));
       const number=document.createElement("span");number.className="entry-index";number.textContent=String(index+1);
       const text=document.createElement("span");text.className="entry-row-label";text.textContent=entry.name;
-      const wins=document.createElement("span");wins.className="entry-win-count";wins.textContent=entry.wins;
+      const wins=document.createElement("span");wins.className="entry-win-count";
+      if(entry.wins===1){const star=document.createElement("i");star.className="bi bi-star-fill";star.setAttribute("aria-label","1 win");wins.append(star);}
+      else if(entry.wins>1){const count=document.createElement("span");count.className="win-number";count.textContent=entry.wins;const star=document.createElement("i");star.className="bi bi-star-fill";star.setAttribute("aria-label","wins");wins.append(count,star);}
       if(unavailable){wins.title="Already selected as a winner; excluded from the wheel";wins.setAttribute("aria-label",entry.wins+" wins; no longer eligible");}
       label.append(checkbox,number,text,wins);li.append(label);list.append(li);
     });
@@ -164,13 +166,13 @@
   $("editListTextarea").addEventListener("input",updateEditListCount);
   $("saveListBtn").addEventListener("click",saveEditedList);
 \n  $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
-  document.querySelectorAll(".panel-tab").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
+
   $("shuffleBtn").addEventListener("click",()=>{for(let i=entries.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];}selected.clear();save();updateCounts();drawWheel();});
   $("sortBtn").addEventListener("click",()=>{entries.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})*(sortAscending?1:-1));sortAscending=!sortAscending;selected.clear();save();updateCounts();drawWheel();});
   $("selectAllBtn").addEventListener("click",()=>{if(selected.size===entries.length)selected.clear();else selected=new Set(entries.map((_,index)=>index));updateCounts();});
   $("deleteSelectedBtn").addEventListener("click",deleteSelected);
   $("resetBtn").addEventListener("click",()=>{if(!confirm("Reset the wheel and restore the default entries?"))return;entries=["Eric","Hanna","Ali","Gabriel","Charles","Fatima","Diya","Beatriz"].map(name=>({id:nextEntryId++,name,wins:0}));results=[];selected.clear();save();updateCounts();drawWheel();});
-  $("clearResultsBtn").addEventListener("click",()=>{results=[];save();updateCounts();});
+
   $("unlimitedSpinsToggle").addEventListener("change",event=>{unlimitedSpins=event.target.checked;save();updateCounts();drawWheel();});
   $("soundBtn").addEventListener("click",()=>{soundOn=!soundOn;save();updateCounts();});
   $("closeWinnerBtn").addEventListener("click",hideWinner);$("winnerDoneBtn").addEventListener("click",hideWinner);
