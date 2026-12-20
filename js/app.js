@@ -146,32 +146,31 @@
     const count=selected.size;if(!confirm("Remove "+count+" selected "+(count===1?"entry":"entries")+"?"))return;
     entries=entries.filter((_,index)=>!selected.has(index));selected.clear();save();updateCounts();drawWheel();
   }
-  const editListModalElement = $("editListModal");
-  const editListModal = editListModalElement && window.bootstrap ? new bootstrap.Modal(editListModalElement) : null;
-  function openEditList(){
-    $("editListTextarea").value=entries.map(entry=>entry.name).join("\n");
-    updateEditListCount();
-    if(editListModal)editListModal.show();
-    else { editListModalElement.classList.add("show"); editListModalElement.style.display="block"; editListModalElement.removeAttribute("aria-hidden"); document.body.classList.add("modal-open"); }
-    setTimeout(()=>$("editListTextarea").focus(),150);
+  const addNamesModalElement = $("addNamesModal");
+  const addNamesModal = addNamesModalElement && window.bootstrap ? new bootstrap.Modal(addNamesModalElement) : null;
+  function openAddNames(){
+    $("addNamesTextarea").value="";
+    updateAddNamesCount();
+    if(addNamesModal)addNamesModal.show();
+    else { addNamesModalElement.classList.add("show"); addNamesModalElement.style.display="block"; addNamesModalElement.removeAttribute("aria-hidden"); document.body.classList.add("modal-open"); }
+    setTimeout(()=>$("addNamesTextarea").focus(),150);
   }
-  function updateEditListCount(){
-    const count=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean).length;
-    $("editListCount").textContent=count+" "+(count===1?"name":"names");
+  function updateAddNamesCount(){
+    const count=$("addNamesTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean).length;
+    $("addNamesCount").textContent=count+" "+(count===1?"name":"names");
   }
-  function saveEditedList(){
-    const names=$("editListTextarea").value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
-    const existingByName=new Map();
-    entries.forEach(entry=>{const key=entry.name.toLocaleLowerCase();if(!existingByName.has(key))existingByName.set(key,[]);existingByName.get(key).push(entry);});
-    entries=names.map(name=>{const key=name.toLocaleLowerCase(),matches=existingByName.get(key);return matches&&matches.length?matches.shift():{id:nextEntryId++,name,wins:0};});
+  function addNames(){
+    const names=$("addNamesTextarea").value.split(/\\r?\\n/).map(name=>name.trim()).filter(Boolean);
+    if(!names.length){showToast("Enter at least one name.");return;}
+    names.forEach(name=>entries.push({id:nextEntryId++,name,wins:0}));
     selected.clear();save();updateCounts();drawWheel();
-    if(editListModal)editListModal.hide();
-    else { editListModalElement.classList.remove("show"); editListModalElement.style.display=""; editListModalElement.setAttribute("aria-hidden","true"); document.body.classList.remove("modal-open"); }
-    showToast("List updated.");
+    if(addNamesModal)addNamesModal.hide();
+    else { addNamesModalElement.classList.remove("show"); addNamesModalElement.style.display=""; addNamesModalElement.setAttribute("aria-hidden","true"); document.body.classList.remove("modal-open"); }
+    showToast(names.length+" "+(names.length===1?"name":"names")+" added.");
   }
-  $("editListBtn").addEventListener("click",openEditList);
-  $("editListTextarea").addEventListener("input",updateEditListCount);
-  $("saveListBtn").addEventListener("click",saveEditedList);
+  $("addNamesBtn").addEventListener("click",openAddNames);
+  $("addNamesTextarea").addEventListener("input",updateAddNamesCount);
+  $("confirmAddNamesBtn").addEventListener("click",addNames);
 
   $("spinBtn").addEventListener("click",spin);canvas.addEventListener("click",spin);
 
